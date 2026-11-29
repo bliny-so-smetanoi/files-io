@@ -1,0 +1,22 @@
+# Normalize text files to LF in the repository.
+* text=auto
+
+# Must stay LF everywhere: executed on Linux (GitHub runners, EC2) or parsed by Linux tools.
+*.sh        text eol=lf
+*.tf        text eol=lf
+*.tftest.hcl text eol=lf
+*.hcl       text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.template  text eol=lf
+Dockerfile  text eol=lf
+.dockerignore text eol=lf
+*.js        text eol=lf
+
+# Windows-only files keep CRLF.
+*.sln       text eol=crlf
+
+# Binary
+*.ico       binary
+*.png       binary
+*.db        binary

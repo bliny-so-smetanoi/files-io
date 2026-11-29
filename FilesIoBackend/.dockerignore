@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/data/
+**/*.db
+**/*.db-*
+tests/
+.idea/
+.vs/
+.config/
+**/*.user
+**/appsettings.Development.json

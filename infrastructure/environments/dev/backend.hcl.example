@@ -1,0 +1,6 @@
+# Copy to backend.hcl (git-ignored) and replace ACCOUNT_ID with the bootstrap output `state_bucket`.
+bucket       = "files-io-tfstate-ACCOUNT_ID"
+key          = "dev/terraform.tfstate"
+region       = "eu-central-1"
+encrypt      = true
+use_lockfile = true # S3 native state locking (dev/terraform.tfstate.tflock); no DynamoDB

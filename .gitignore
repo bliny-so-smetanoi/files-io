@@ -1,0 +1,37 @@
+# ---- Terraform: never commit state, plans, real variables or backend settings
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+**/terraform.tfvars
+**/*.auto.tfvars
+**/backend.hcl
+!**/*.example
+# Provider lock files ARE committed: **/.terraform.lock.hcl
+
+# ---- Secrets and credentials
+*.pem
+*.key
+.env
+.env.*
+.aws-oidc-token
+**/api.env
+
+# ---- Local databases and build output
+*.db
+*.db-shm
+*.db-wal
+**/bin/
+**/obj/
+**/dist/
+**/node_modules/
+**/.angular/
+
+# ---- Editors
+.idea/
+.vs/
+*.user
+.claude/settings.local.json

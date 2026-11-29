@@ -1,0 +1,38 @@
+# Copy to terraform.tfvars (git-ignored). No secrets belong here: the public key is public,
+# the private key goes to Secrets Manager via deploy/scripts/upload-signing-key.sh.
+
+domain_name = "example.com"
+
+# Cloudflare dashboard > domain > Overview > API > Zone ID (not a secret).
+# The API token is NOT set here: export CLOUDFLARE_API_TOKEN before terraform plan/apply.
+cloudflare_zone_id = "0123456789abcdef0123456789abcdef"
+
+# Layout from TERRAFORM.md: example.com (frontend), api.example.com, download.example.com
+frontend_subdomain = ""
+api_subdomain      = "api"
+download_subdomain = "download"
+
+alert_email      = "alerts@example.com"
+budget_limit_usd = 25
+
+max_file_size_bytes = 41943040 # 40 MiB
+
+instance_type = "t4g.small"
+volume_size   = 20
+cpu_credits   = "standard"
+
+# openssl genrsa -out cloudfront-private.pem 2048
+# openssl rsa -in cloudfront-private.pem -pubout -out cloudfront-public.pem
+cloudfront_public_key_pem = <<-EOT
+-----BEGIN PUBLIC KEY-----
+REPLACE_WITH_CONTENT_OF_cloudfront-public.pem
+-----END PUBLIC KEY-----
+EOT
+
+github_repository           = "my-org/files-io"
+github_branch               = "master"
+create_github_oidc_provider = true
+
+state_bucket_name = "files-io-tfstate-ACCOUNT_ID"
+
+force_destroy = false

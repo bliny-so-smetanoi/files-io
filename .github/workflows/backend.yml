@@ -1,0 +1,129 @@
+# Build the ARM64 API image (tag = commit SHA) and deploy it to EC2 via SSM Run Command.
+# deploy-api.sh health-checks the new container and rolls back automatically on failure.
+# Manual run with `image_tag` redeploys an existing image (rollback) without building.
+name: Backend
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - FilesIoBackend/**
+      - deploy/ec2/deploy-api.sh
+      - deploy/scripts/ssm-run.sh
+      - .github/workflows/backend.yml
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Existing image tag (commit SHA) to deploy instead of building
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+
+jobs:
+  test:
+    if: inputs.image_tag == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: FilesIoBackend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: FilesIoBackend/**/packages.lock.json
+      - run: dotnet restore --locked-mode
+      - run: dotnet test --no-restore -c Release
+
+  image:
+    needs: test
+    if: inputs.image_tag == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_BACKEND }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gh-image-${{ github.run_id }}
+      - name: Check for existing image (tags are immutable)
+        id: exists
+        env:
+          REPO_URL: ${{ vars.ECR_REPOSITORY_URL }}
+        run: |
+          if aws ecr describe-images --repository-name "${REPO_URL#*/}" --image-ids imageTag="$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: ECR login
+        if: steps.exists.outputs.found == 'false'
+        env:
+          REPO_URL: ${{ vars.ECR_REPOSITORY_URL }}
+        run: aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO_URL%%/*}"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.exists.outputs.found == 'false'
+      # Compilation runs natively on amd64; only the arm64 runtime stage is assembled (no QEMU needed).
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.exists.outputs.found == 'false'
+        with:
+          context: FilesIoBackend
+          platforms: linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    # Runs after a build, or alone for a manual redeploy of image_tag.
+    if: always() && (needs.image.result == 'success' || inputs.image_tag != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: dev
+      url: ${{ vars.API_BASE_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_BACKEND }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gh-deploy-${{ github.run_id }}
+      - name: Deploy via SSM
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag || github.sha }}
+          REPO_URL: ${{ vars.ECR_REPOSITORY_URL }}
+          INSTANCE_ID: ${{ vars.API_INSTANCE_ID }}
+        run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{7,40}$ ]] || { echo "image_tag must be a commit SHA"; exit 1; }
+          bash deploy/scripts/ssm-run.sh "$INSTANCE_ID" deploy/ec2/deploy-api.sh \
+            "${REPO_URL}:${IMAGE_TAG}" /files-io/dev/api /files-io/dev/api
+      - name: External health check (DNS, TLS, Nginx)
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${{ vars.API_BASE_URL }}/health/ready"

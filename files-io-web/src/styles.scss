@@ -1,1 +1,211 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --text: #1c1d21;
+  --muted: #5d6170;
+  --border: #dcdee5;
+  --surface: #ffffff;
+  --background: #f5f6f8;
+  --accent: #2f5bea;
+  --accent-hover: #2449c4;
+  --danger: #b42318;
+  --warning-bg: #fff6e5;
+  --radius: 10px;
+
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #eceef3;
+    --muted: #a3a8b8;
+    --border: #353946;
+    --surface: #1d2029;
+    --background: #14161c;
+    --accent: #6c8cff;
+    --accent-hover: #8aa3ff;
+    --danger: #ff8a80;
+    --warning-bg: #3a3020;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.5rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+.page {
+  width: 100%;
+  max-width: 640px;
+  display: grid;
+  gap: 1rem;
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.warning {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--warning-bg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &--secondary {
+    background: transparent;
+    color: var(--accent);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+  }
+}
+
+.dropzone {
+  display: grid;
+  place-items: center;
+  gap: 0.25rem;
+  padding: 3rem 1rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: center;
+
+  &:focus-within,
+  &--over {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  }
+
+  &--disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &__title {
+    font-weight: 600;
+  }
+
+  &__hint {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+}
+
+.progress {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+
+  &__bar {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s ease-out;
+  }
+}
+
+.share {
+  display: flex;
+  gap: 0.5rem;
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--background);
+    color: var(--text);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

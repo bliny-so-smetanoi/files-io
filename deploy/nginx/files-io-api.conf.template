@@ -1,0 +1,89 @@
+# FilesIO API reverse proxy (host Nginx on the EC2 instance). Rendered by deploy/ec2/setup-nginx-tls.sh;
+# __API_DOMAIN__ is replaced with e.g. api.example.com. Only JSON control requests pass through here:
+# file bytes go browser -> S3 and CloudFront -> browser.
+
+# Never log share tokens or upload IDs that are part of the path; query strings are dropped entirely.
+map $uri $filesio_logged_path {
+    ~^/api/files/[^/]+(?<rest>.*)$   "/api/files/*$rest";
+    ~^/api/uploads/[^/]+(?<rest>.*)$ "/api/uploads/*$rest";
+    default                          $uri;
+}
+
+log_format filesio '$remote_addr [$time_iso8601] "$request_method $filesio_logged_path" '
+                   '$status $body_bytes_sent $request_time "$http_user_agent"';
+
+# Outer guard; the API applies its own per-client limits.
+limit_req_zone $binary_remote_addr zone=filesio_api:10m rate=20r/s;
+
+# Reject requests for unknown host names (and TLS handshakes without a matching SNI).
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+    return 444;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __API_DOMAIN__;
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    # "listen ... http2" instead of "http2 on;" so the file also loads on Nginx < 1.25.1.
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name __API_DOMAIN__;
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/__API_DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__API_DOMAIN__/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:filesio_tls:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    access_log /var/log/nginx/files-io-api.access.log filesio;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
+
+    # JSON control endpoints only (the API enforces 64 KiB too).
+    client_max_body_size 64k;
+    client_body_timeout 10s;
+    client_header_timeout 10s;
+    keepalive_timeout 30s;
+
+    location / {
+        limit_req zone=filesio_api burst=40 nodelay;
+        limit_req_status 429;
+
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Overwrite (not append) so clients cannot inject addresses; the API trusts only 127.0.0.1.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 30s;
+        # Upload completion verifies parts in S3 and may take a while for many parts.
+        proxy_read_timeout 150s;
+        proxy_buffering on;
+    }
+}

@@ -1,0 +1,37 @@
+@api = http://localhost:5041
+
+### Liveness
+GET {{api}}/health/live
+
+### Readiness (checks storage)
+GET {{api}}/health/ready
+
+### Initiate upload
+POST {{api}}/api/uploads
+Content-Type: application/json
+
+{ "fileName": "report.pdf", "size": 20971520, "contentType": "application/pdf" }
+
+### Request part URLs (replace id and token from the initiate response)
+POST {{api}}/api/uploads/UPLOAD_ID/parts
+Authorization: Bearer UPLOAD_TOKEN
+Content-Type: application/json
+
+{ "partNumbers": [1, 2] }
+
+### Complete upload
+POST {{api}}/api/uploads/UPLOAD_ID/complete
+Authorization: Bearer UPLOAD_TOKEN
+Content-Type: application/json
+
+[ { "partNumber": 1, "eTag": "\"etag-1\"" }, { "partNumber": 2, "eTag": "\"etag-2\"" } ]
+
+### Abort upload
+DELETE {{api}}/api/uploads/UPLOAD_ID
+Authorization: Bearer UPLOAD_TOKEN
+
+### File metadata
+GET {{api}}/api/files/SHARE_TOKEN
+
+### Download URL
+POST {{api}}/api/files/SHARE_TOKEN/download

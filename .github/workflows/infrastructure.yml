@@ -1,0 +1,148 @@
+# Terraform for environments/dev.
+#  - pull_request: read-only plan (plan role, no state lock, summary only in logs)
+#  - master / manual: plan, then apply of exactly that plan after approval on the
+#    "dev-infrastructure" environment (configure required reviewers in GitHub).
+# The saved plan is encrypted before it becomes an artifact (artifacts are readable by repository readers).
+name: Infrastructure
+
+on:
+  pull_request:
+    paths:
+      - infrastructure/**
+      - .github/workflows/infrastructure.yml
+  push:
+    branches: [master]
+    paths:
+      - infrastructure/**
+      - .github/workflows/infrastructure.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+  TF_ROOT: infrastructure/environments/dev
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Fork PRs get no OIDC token or secrets; skip instead of failing.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      has_changes: ${{ steps.plan.outputs.has_changes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_PLAN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gh-plan-${{ github.run_id }}
+      - name: Write tfvars
+        env:
+          TF_VARS: ${{ secrets.TF_VARS }}
+        run: printf '%s\n' "$TF_VARS" > "$TF_ROOT/terraform.tfvars"
+      - name: Init
+        run: >
+          terraform -chdir="$TF_ROOT" init -lockfile=readonly
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=dev/terraform.tfstate"
+          -backend-config="region=$AWS_REGION"
+          -backend-config="encrypt=true"
+          -backend-config="use_lockfile=true"
+      - name: Plan
+        id: plan
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        # The plan role is read-only, so no state lock is taken; apply re-locks and rejects a stale plan.
+        run: |
+          set +e
+          terraform -chdir="$TF_ROOT" plan -lock=false -detailed-exitcode -out=tfplan > plan.log 2>&1
+          code=$?
+          set -e
+          if [ "$code" -eq 1 ]; then tail -n 40 plan.log; exit 1; fi
+          echo "has_changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          # Only counts and addresses go to the (possibly public) log, never attribute values.
+          terraform -chdir="$TF_ROOT" show -no-color tfplan |
+            grep -E '^(Plan:|No changes)|will be (created|destroyed|replaced|updated in-place)|must be replaced' |
+            tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Encrypt plan
+        if: github.event_name != 'pull_request' && steps.plan.outputs.has_changes == 'true'
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+        run: |
+          test -n "$TF_PLAN_PASSPHRASE"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:TF_PLAN_PASSPHRASE \
+            -in "$TF_ROOT/tfplan" -out tfplan.enc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request' && steps.plan.outputs.has_changes == 'true'
+        with:
+          name: tfplan-${{ github.run_id }}
+          path: tfplan.enc
+          retention-days: 1
+          if-no-files-found: error
+
+  apply:
+    name: Apply
+    needs: plan
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && needs.plan.outputs.has_changes == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90 # CloudFront and ACM validation can take long
+    environment: dev-infrastructure
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_INFRA }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gh-apply-${{ github.run_id }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tfplan-${{ github.run_id }}
+      - name: Decrypt plan and write tfvars
+        env:
+          TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+          TF_VARS: ${{ secrets.TF_VARS }}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:TF_PLAN_PASSPHRASE -in tfplan.enc -out "$TF_ROOT/tfplan"
+          printf '%s\n' "$TF_VARS" > "$TF_ROOT/terraform.tfvars"
+      - name: Init
+        run: >
+          terraform -chdir="$TF_ROOT" init -lockfile=readonly
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=dev/terraform.tfstate"
+          -backend-config="region=$AWS_REGION"
+          -backend-config="encrypt=true"
+          -backend-config="use_lockfile=true"
+      # Applies exactly the reviewed plan; Terraform refuses it if the state changed since planning.
+      - name: Apply
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: terraform -chdir="$TF_ROOT" apply -lock-timeout=5m -no-color tfplan > apply.log 2>&1 || { tail -n 60 apply.log; exit 1; }
+      - run: grep -E '^Apply complete' apply.log | tee -a "$GITHUB_STEP_SUMMARY"

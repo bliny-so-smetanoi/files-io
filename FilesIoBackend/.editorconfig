@@ -1,0 +1,14 @@
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+charset = utf-8
+
+# Result<T>.Success/Failure factories are intentional.
+dotnet_diagnostic.CA1000.severity = none
+dotnet_diagnostic.CA2225.severity = none
+
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

@@ -1,0 +1,4 @@
+{
+  "apiBaseUrl": "http://localhost:5041",
+  "maxFileSizeBytes": 41943040
+}
