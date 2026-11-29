@@ -178,6 +178,8 @@ module "cicd" {
   partition                  = local.partition
   github_repository          = var.github_repository
   github_branch              = var.github_branch
+  github_owner_id            = var.github_owner_id
+  github_repository_id       = var.github_repository_id
   app_environment            = var.github_app_environment
   infra_environment          = var.github_infra_environment
   create_oidc_provider       = var.create_github_oidc_provider

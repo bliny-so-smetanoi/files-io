@@ -75,13 +75,17 @@ aws sts get-caller-identity
    openssl rsa -in cloudfront-private.pem -pubout -out cloudfront-public.pem
    ```
 3. **Configure** `environments/dev`: copy `backend.hcl.example` → `backend.hcl` and
-   `terraform.tfvars.example` → `terraform.tfvars` (domain, `cloudflare_zone_id`, alert email, public key, GitHub repository, state bucket, `max_file_size_bytes`).
+   `terraform.tfvars.example` → `dev.tfvars` (domain, `cloudflare_zone_id`, alert email, public key, GitHub repository
+   and its numeric `github_owner_id` / `github_repository_id`, state bucket, `max_file_size_bytes`). Use `dev.tfvars`, not
+   `terraform.tfvars`: `terraform test` auto-loads `terraform.tfvars` and the real values would change the offline tests.
+   Newer GitHub repositories issue OIDC `sub` claims with immutable IDs (`repo:owner@ID/name@ID:...`); with the IDs set
+   the roles trust exactly that form (check CloudTrail `AssumeRoleWithWebIdentity` errors if a workflow cannot assume a role).
 4. **Plan and apply** (the first apply must be local: the GitHub OIDC roles do not exist yet):
    ```bash
    cd infrastructure/environments/dev
    $env:CLOUDFLARE_API_TOKEN = "<token>"                  # PowerShell; bash: export CLOUDFLARE_API_TOKEN=...
    terraform init -backend-config=backend.hcl
-   terraform plan -out=tfplan && terraform show tfplan    # review: no unexpected replacements
+   terraform plan -var-file=dev.tfvars -out=tfplan && terraform show tfplan   # review: no unexpected replacements
    terraform apply tfplan                                 # needs approval
    ```
    ACM validation records are written to Cloudflare in the same apply; validation usually takes a few minutes
@@ -103,7 +107,7 @@ aws sts get-caller-identity
      (`AWS_ROLE_ARN_PLAN/_INFRA/_BACKEND/_FRONTEND`, `ECR_REPOSITORY_URL`, `API_INSTANCE_ID`, `API_BASE_URL`,
      `FRONTEND_BUCKET`, `FRONTEND_DISTRIBUTION_ID`, `MAX_FILE_SIZE_BYTES`) plus `TF_STATE_BUCKET` and `FRONTEND_URL`.
      None of these are secrets.
-   - **Secrets**: `TF_VARS` (full content of `terraform.tfvars`), `TF_PLAN_PASSPHRASE` (random, ≥ 32 chars;
+   - **Secrets**: `TF_VARS` (full content of `dev.tfvars`; CI writes it to `terraform.tfvars`), `TF_PLAN_PASSPHRASE` (random, ≥ 32 chars;
      encrypts the saved plan artifact), `CLOUDFLARE_API_TOKEN` (used by the plan and apply jobs; PR plans from
      branches of this repository can read it, so only trusted collaborators should have write access).
    - **Environments**: `dev` and `dev-infrastructure`, each with *required reviewers* and

@@ -199,3 +199,33 @@ run "rejects_x86_instance_type" {
 
   expect_failures = [var.instance_type]
 }
+
+# Newer repositories receive sub claims with immutable owner/repository IDs.
+run "oidc_subjects_with_immutable_ids" {
+  command = plan
+
+  variables {
+    github_owner_id      = 123
+    github_repository_id = 456
+  }
+
+  assert {
+    condition = jsonencode(module.cicd.trust_subjects) == jsonencode({
+      plan     = ["repo:my-org@123/files-io@456:pull_request", "repo:my-org@123/files-io@456:ref:refs/heads/master"]
+      infra    = ["repo:my-org@123/files-io@456:environment:dev-infrastructure"]
+      backend  = ["repo:my-org@123/files-io@456:ref:refs/heads/master", "repo:my-org@123/files-io@456:environment:dev"]
+      frontend = ["repo:my-org@123/files-io@456:environment:dev"]
+    })
+    error_message = "ID-based OIDC subjects are not built as repo:owner@id/name@id:..."
+  }
+}
+
+run "rejects_half_configured_github_ids" {
+  command = plan
+
+  variables {
+    github_owner_id = 123
+  }
+
+  expect_failures = [var.github_repository_id]
+}

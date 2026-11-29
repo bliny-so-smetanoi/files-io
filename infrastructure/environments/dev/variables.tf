@@ -151,6 +151,22 @@ variable "github_branch" {
   default = "master"
 }
 
+variable "github_owner_id" {
+  type        = number
+  default     = null
+  description = "Numeric owner ID for OIDC sub claims with immutable IDs (repo:owner@ID/name@ID:...). Public: api.github.com/repos/OWNER/REPO -> owner.id."
+}
+
+variable "github_repository_id" {
+  type        = number
+  default     = null
+  description = "Numeric repository ID for OIDC sub claims with immutable IDs. Public: api.github.com/repos/OWNER/REPO -> id."
+  validation {
+    condition     = (var.github_owner_id == null) == (var.github_repository_id == null)
+    error_message = "Set both github_owner_id and github_repository_id, or neither."
+  }
+}
+
 variable "github_app_environment" {
   type        = string
   default     = "dev"

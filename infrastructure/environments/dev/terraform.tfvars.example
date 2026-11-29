@@ -1,4 +1,4 @@
-# Copy to terraform.tfvars (git-ignored). No secrets belong here: the public key is public,
+# Copy to dev.tfvars (git-ignored; pass with -var-file=dev.tfvars). No secrets belong here: the public key is public,
 # the private key goes to Secrets Manager via deploy/scripts/upload-signing-key.sh.
 
 domain_name = "example.com"
@@ -30,6 +30,10 @@ REPLACE_WITH_CONTENT_OF_cloudfront-public.pem
 EOT
 
 github_repository           = "my-org/files-io"
+# Numeric IDs from api.github.com/repos/OWNER/REPO (owner.id, id). Required when the OIDC sub claim
+# contains them (repo:owner@ID/name@ID:...), as it does for newer repositories. Not secret.
+# github_owner_id      = 123456
+# github_repository_id = 987654321
 github_branch               = "master"
 create_github_oidc_provider = true
 

@@ -1,10 +1,14 @@
 # GitHub Actions -> AWS via OIDC (no long-lived keys). Four roles, each trusting exact `sub` claims:
-#   plan     : read-only terraform plan on pull requests and main          (repo:R:pull_request, repo:R:ref:refs/heads/main)
+#   plan     : read-only terraform plan on pull requests and master        (repo:R:pull_request, repo:R:ref:refs/heads/master)
 #   infra    : terraform apply, only from the protected infra environment  (repo:R:environment:<infra env>)
-#   backend  : ECR push (main) and SSM deploy (protected app environment)  (repo:R:ref:refs/heads/main, repo:R:environment:<app env>)
+#   backend  : ECR push (master) and SSM deploy (protected app environment) (repo:R:ref:refs/heads/master, repo:R:environment:<app env>)
 #   frontend : S3 sync + CloudFront invalidation (protected app env)       (repo:R:environment:<app env>)
 # A job that declares `environment:` gets the environment subject, so required reviewers on that
 # GitHub environment gate every role that can change something.
+#
+# R is "owner/repo", or "owner@<owner id>/repo@<repo id>" when the IDs are set: GitHub now issues
+# sub claims with immutable IDs for new repositories (e.g. repo:octo@123/app@456:ref:refs/heads/master),
+# which also stops a re-created repository with the same name from assuming these roles.
 
 terraform {
   required_providers {
@@ -18,7 +22,11 @@ locals {
   issuer_host  = "token.actions.githubusercontent.com"
   provider_arn = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : var.existing_oidc_provider_arn
 
-  repo = "repo:${var.github_repository}"
+  owner_name = split("/", var.github_repository)[0]
+  repo_name  = split("/", var.github_repository)[1]
+  repo = (var.github_owner_id != null && var.github_repository_id != null
+    ? "repo:${local.owner_name}@${var.github_owner_id}/${local.repo_name}@${var.github_repository_id}"
+  : "repo:${var.github_repository}")
   subjects = {
     plan     = ["${local.repo}:pull_request", "${local.repo}:ref:refs/heads/${var.github_branch}"]
     infra    = ["${local.repo}:environment:${var.infra_environment}"]

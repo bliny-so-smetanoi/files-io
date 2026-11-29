@@ -7,6 +7,8 @@ tfplan
 crash.log
 crash.*.log
 **/terraform.tfvars
+**/*.tfvars
+!**/*.tfvars.example
 **/*.auto.tfvars
 **/backend.hcl
 !**/*.example

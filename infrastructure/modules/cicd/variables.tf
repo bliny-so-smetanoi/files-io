@@ -84,3 +84,15 @@ variable "frontend_bucket_arn" {
 variable "frontend_distribution_arn" {
   type = string
 }
+
+variable "github_owner_id" {
+  type        = number
+  default     = null
+  description = "Numeric GitHub owner ID (api.github.com/repos/OWNER/REPO -> owner.id). Set together with github_repository_id when the repository's OIDC sub claim contains IDs."
+}
+
+variable "github_repository_id" {
+  type        = number
+  default     = null
+  description = "Numeric GitHub repository ID (api.github.com/repos/OWNER/REPO -> id)."
+}
