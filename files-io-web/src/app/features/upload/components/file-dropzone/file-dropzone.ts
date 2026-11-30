@@ -1,32 +1,18 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { Icon } from '../../../../shared/icon/icon';
 
-/** File picker with drag-and-drop. Emits exactly one file. */
+/** "Upload files" call to action that also accepts drag-and-drop. Emits exactly one file. */
 @Component({
   selector: 'app-file-dropzone',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <label
-      class="dropzone"
-      [class.dropzone--over]="dragOver()"
-      [class.dropzone--disabled]="disabled()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="dragOver.set(false)"
-      (drop)="onDrop($event)"
-    >
-      <input
-        type="file"
-        class="visually-hidden"
-        data-testid="file-input"
-        [disabled]="disabled()"
-        (change)="onPick($event)"
-      />
-      <span class="dropzone__title">Перетащите файл сюда</span>
-      <span class="dropzone__hint">или нажмите, чтобы выбрать</span>
-    </label>
-  `,
+  imports: [Icon],
+  templateUrl: './file-dropzone.html',
+  styleUrl: './file-dropzone.scss',
 })
 export class FileDropzone {
   readonly disabled = input(false);
+  /** Human-readable size limit shown in the hint, e.g. `40 MiB`. */
+  readonly maxSize = input<string | null>(null);
   readonly fileSelected = output<File>();
   protected readonly dragOver = signal(false);
 

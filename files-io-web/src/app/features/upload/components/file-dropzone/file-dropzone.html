@@ -1,0 +1,23 @@
+<label
+  class="dropzone"
+  [class.dropzone--over]="dragOver()"
+  [class.dropzone--disabled]="disabled()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="dragOver.set(false)"
+  (drop)="onDrop($event)"
+>
+  <input
+    type="file"
+    class="visually-hidden"
+    data-testid="file-input"
+    [disabled]="disabled()"
+    (change)="onPick($event)"
+  />
+  <span class="button button--lg dropzone__button">
+    <app-icon name="upload" />
+    Upload files
+  </span>
+  <span class="dropzone__hint">
+    or drag and drop a file here{{ maxSize() ? ' · up to ' + maxSize() : '' }}
+  </span>
+</label>

@@ -7,5 +7,5 @@ loadAppConfig()
   .then((config) => bootstrapApplication(App, createAppConfig(config)))
   .catch((err: unknown) => {
     console.error(err);
-    document.body.textContent = 'Не удалось запустить приложение: конфигурация недоступна.';
+    document.body.textContent = 'Failed to start the application: configuration is unavailable.';
   });

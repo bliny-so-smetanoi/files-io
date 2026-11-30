@@ -1,0 +1,59 @@
+<div class="card">
+  <div class="row">
+    <strong class="file-name truncate" [title]="state().fileName">
+      <app-icon name="file" />
+      <span class="truncate">{{ state().fileName }}</span>
+    </strong>
+    <span class="muted small">{{ size() }}</span>
+  </div>
+
+  <div
+    class="progress"
+    role="progressbar"
+    aria-label="Upload progress"
+    [attr.aria-valuenow]="progress()"
+    aria-valuemin="0"
+    aria-valuemax="100"
+  >
+    <div class="progress__bar" [style.width.%]="progress()"></div>
+  </div>
+
+  <div class="row muted small" data-testid="progress-text">
+    @switch (state().status) {
+      @case ('initiating') {
+        <span>Preparing…</span>
+      }
+      @case ('uploading') {
+        <span>{{ progress() }}% · {{ uploaded() }} of {{ size() }}</span>
+        <span>{{ speed() }}</span>
+      }
+      @case ('completing') {
+        <span>Verifying the file on the server…</span>
+      }
+      @case ('cancelled') {
+        <span>Upload cancelled</span>
+      }
+      @case ('error') {
+        <span>{{ uploaded() }} of {{ size() }}</span>
+      }
+    }
+  </div>
+
+  @if (state().error) {
+    <p class="error" role="alert">{{ state().error }}</p>
+  }
+
+  <div class="actions">
+    @if (canCancel()) {
+      <button type="button" class="button button--secondary" (click)="cancel.emit()">Cancel</button>
+    }
+    @if (canRetry()) {
+      <button type="button" class="button" (click)="retry.emit()">Retry</button>
+    }
+    @if (state().status === 'error' || state().status === 'cancelled') {
+      <button type="button" class="button button--secondary" (click)="reset.emit()">
+        Choose another file
+      </button>
+    }
+  </div>
+</div>

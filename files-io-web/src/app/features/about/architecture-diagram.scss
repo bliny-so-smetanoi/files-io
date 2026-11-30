@@ -1,0 +1,86 @@
+.arch {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: rgba(10, 9, 32, 0.45);
+}
+
+.arch__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+.arch__svg--tall {
+  display: none;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.arch__aws {
+  fill: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.arch__edge {
+  fill: none;
+  stroke: #c9c3ff;
+  stroke-width: 1.4;
+}
+
+.arch__edge--dashed {
+  stroke-dasharray: 4 4;
+  opacity: 0.7;
+}
+
+.arch__node {
+  stroke: rgba(255, 255, 255, 0.25);
+}
+
+.arch__node--user {
+  fill: #23205a;
+  stroke: #8f86ff;
+}
+.arch__node--cdn {
+  fill: #8b5cf6;
+}
+.arch__node--ec2 {
+  fill: #f26b1d;
+}
+.arch__node--s3 {
+  fill: #2f9e44;
+}
+.arch__node--db {
+  fill: #3b6cf6;
+}
+
+.arch__label,
+.arch__caption {
+  text-anchor: middle;
+  fill: var(--text);
+  font-size: 10.5px;
+}
+
+.arch__caption {
+  fill: var(--muted);
+  font-size: 9.5px;
+}
+
+.arch__legend {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--subtle);
+}
+
+@media (max-width: 520px) {
+  .arch__svg--wide {
+    display: none;
+  }
+  .arch__svg--tall {
+    display: block;
+  }
+}

@@ -1,0 +1,109 @@
+<figure class="arch">
+  @for (layout of layouts; track layout.id) {
+    <svg
+      class="arch__svg"
+      [class.arch__svg--wide]="layout.id === 'wide'"
+      [class.arch__svg--tall]="layout.id === 'tall'"
+      [attr.viewBox]="layout.viewBox"
+      role="img"
+      aria-label="FilesIO AWS architecture: the browser uses CloudFront and the EC2 API; files are stored in S3 and upload state in SQLite on the instance."
+    >
+      <defs>
+        <marker
+          [attr.id]="'arrow-' + layout.id"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0L10 5L0 10z" fill="#c9c3ff" />
+        </marker>
+      </defs>
+
+      <g [attr.transform]="'translate(' + layout.logo.x + ' ' + layout.logo.y + ')'">
+        <text class="arch__aws" x="0" y="0">aws</text>
+        <path
+          d="M1 6q16 8 34 -1"
+          fill="none"
+          stroke="#ff9900"
+          stroke-width="2.4"
+          stroke-linecap="round"
+        />
+        <path
+          d="M31 2l5 2.5-3.5 4"
+          fill="none"
+          stroke="#ff9900"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </g>
+
+      @for (edge of layout.edges; track edge.d) {
+        <path
+          class="arch__edge"
+          [class.arch__edge--dashed]="edge.dashed"
+          [attr.d]="edge.d"
+          [attr.marker-end]="'url(#arrow-' + layout.id + ')'"
+        />
+      }
+
+      @for (n of layout.nodes; track n.kind) {
+        <g [attr.transform]="'translate(' + n.x + ' ' + n.y + ')'">
+          <rect
+            x="-21"
+            y="-21"
+            width="42"
+            height="42"
+            rx="10"
+            [attr.class]="'arch__node arch__node--' + n.kind"
+          />
+          <svg
+            x="-12"
+            y="-12"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            @switch (n.kind) {
+              @case ('user') {
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
+              }
+              @case ('cdn') {
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="M3 12h18M12 3c2.5 2.8 3.8 5.8 3.8 9s-1.3 6.2-3.8 9c-2.5-2.8-3.8-5.8-3.8-9S9.5 5.8 12 3z"
+                />
+              }
+              @case ('ec2') {
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+                <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+              }
+              @case ('s3') {
+                <ellipse cx="12" cy="6" rx="8" ry="3" />
+                <path d="M4 6l2 12.5c.2 1.4 2.8 2.5 6 2.5s5.8-1.1 6-2.5L20 6" />
+              }
+              @case ('db') {
+                <ellipse cx="12" cy="5" rx="7" ry="3" />
+                <path d="M5 5v14c0 1.7 3.1 3 7 3s7-1.3 7-3V5M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
+              }
+            }
+          </svg>
+          <text class="arch__label" x="0" y="35">{{ n.label }}</text>
+          <text class="arch__caption" x="0" y="47">{{ n.caption }}</text>
+        </g>
+      }
+    </svg>
+  }
+  <figcaption class="arch__legend">
+    Files go straight from the browser to S3 via presigned multipart URLs; downloads are served by
+    CloudFront with short-lived signed URLs. Dashed line: the API issues presigned URLs.
+  </figcaption>
+</figure>

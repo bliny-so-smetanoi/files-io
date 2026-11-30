@@ -10,16 +10,16 @@ describe('App', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('.brand')?.textContent).toContain('Files.io');
+    expect(element.querySelector('.brand')?.textContent).toContain('FilesIO');
     expect(element.querySelector('router-outlet')).not.toBeNull();
   });
 });
 
 describe('formatBytes', () => {
   it('formats binary units', () => {
-    expect(formatBytes(0)).toBe('0 Б');
-    expect(formatBytes(512)).toBe('512 Б');
-    expect(formatBytes(1536)).toBe('1.5 КиБ');
-    expect(formatBytes(2 * 1024 ** 3)).toBe('2.0 ГиБ');
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(1536)).toBe('1.5 KiB');
+    expect(formatBytes(2 * 1024 ** 3)).toBe('2.0 GiB');
   });
 });

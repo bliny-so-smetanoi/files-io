@@ -1,0 +1,142 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 3rem;
+}
+
+.about__intro,
+.about__arch {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.about__arch {
+  padding-left: 3rem;
+  border-left: 1px solid var(--border);
+}
+
+.about__lead {
+  max-width: 30rem;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.about h2 {
+  margin-top: 0.5rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1.1rem 0.6rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.badge__logo {
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+}
+
+.badge__logo--dotnet {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #512bd4;
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+
+.checklist {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.checklist li {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+}
+
+.checklist strong {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.checklist__icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: #c4b5fd;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.repo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.repo:hover {
+  background: var(--surface-hover);
+}
+
+.repo__logo {
+  font-size: 1.6rem;
+  display: inline-flex;
+}
+
+.repo__text {
+  flex: 1;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.repo__external {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .about__arch {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

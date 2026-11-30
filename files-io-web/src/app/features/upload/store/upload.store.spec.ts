@@ -46,7 +46,7 @@ describe('UploadStore', () => {
     store.start(fileOf(0));
     expect(store.view().status).toBe('error');
     store.start(fileOf(1001));
-    expect(store.view().error).toContain('больше');
+    expect(store.view().error).toContain('larger');
     http.expectNone(`${API}/api/uploads`);
   });
 

@@ -1,25 +1,133 @@
 :host {
   display: block;
   min-height: 100dvh;
+  padding: 1.5rem;
+}
+
+.frame {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background:
+    radial-gradient(40rem 22rem at 70% 100%, rgba(124, 92, 255, 0.2), transparent 70%),
+    linear-gradient(180deg, rgba(20, 18, 58, 0.75), rgba(12, 11, 38, 0.75));
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
 }
 
 .header {
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 2rem;
   border-bottom: 1px solid var(--border);
 }
 
 .brand {
-  font-weight: 700;
-  font-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 800;
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
   color: var(--text);
   text-decoration: none;
 }
 
+.nav {
+  display: flex;
+  gap: 0.35rem;
+
+  &__link {
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+
+    &--active {
+      background: rgba(139, 92, 246, 0.16);
+      border-color: var(--border-strong);
+    }
+  }
+}
+
+.menu-toggle {
+  display: none;
+  padding: 0.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
 .main {
+  flex: 1;
   display: flex;
   justify-content: center;
-  padding: 2rem 1rem;
+  align-items: flex-start;
+  padding: 3rem 2.5rem;
+}
+
+@media (max-width: 720px) {
+  :host {
+    padding: 0;
+  }
+
+  .frame {
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .header {
+    padding: 0.85rem 1.25rem;
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+  }
+
+  .nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0.75rem;
+    right: 0.75rem;
+    z-index: 10;
+    flex-direction: column;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #15123c;
+    box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.8);
+
+    &--open {
+      display: flex;
+    }
+
+    &__link {
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  .main {
+    padding: 1.5rem 1.25rem 2rem;
+  }
 }

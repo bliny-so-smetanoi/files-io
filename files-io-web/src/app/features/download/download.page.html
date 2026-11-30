@@ -1,0 +1,29 @@
+<section class="page">
+  @if (loading()) {
+    <p class="muted">Loading…</p>
+  } @else if (file(); as f) {
+    <div class="card">
+      <span class="file-icon"><app-icon name="file" /></span>
+      <h1 class="title truncate" [title]="f.fileName">{{ f.fileName }}</h1>
+      <p class="muted">{{ size() }} · available until {{ expires() }}</p>
+      <p class="warning">
+        This file was uploaded anonymously and has not been scanned for malware.
+      </p>
+      <div class="actions">
+        <button type="button" class="button" [disabled]="downloading()" (click)="download()">
+          <app-icon name="download" />
+          {{ downloading() ? 'Preparing…' : 'Download' }}
+        </button>
+      </div>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+    </div>
+  } @else {
+    <div class="card">
+      <h1 class="title">File unavailable</h1>
+      <p class="error" role="alert">{{ error() }}</p>
+      <a routerLink="/">Upload your own file</a>
+    </div>
+  }
+</section>

@@ -1,0 +1,16 @@
+<div class="card">
+  <h2 class="title"><app-icon name="check" /> File uploaded</h2>
+  <p class="muted small">Anyone with this link can download the file until {{ expires() }}.</p>
+  <div class="share">
+    <input class="share__input" readonly [value]="result().shareUrl" aria-label="Download link" />
+    <button type="button" class="button" (click)="copy()">
+      <app-icon [name]="copied() ? 'check' : 'copy'" />
+      {{ copied() ? 'Copied' : 'Copy link' }}
+    </button>
+  </div>
+  <div class="actions">
+    <button type="button" class="button button--secondary" (click)="another.emit()">
+      Upload another file
+    </button>
+  </div>
+</div>

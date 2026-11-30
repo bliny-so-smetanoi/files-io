@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { CompleteUploadResponse } from '../../../core/api/api.models';
 import { apiProblem } from '../../../core/api/files-api.service';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { formatLimit } from '../../../shared/format';
 import {
   MissingETagError,
   MultipartUploadService,
@@ -79,10 +80,10 @@ export class UploadStore {
   /** Returns a validation message, or null when the file can be uploaded. */
   validate(file: File): string | null {
     if (file.size === 0) {
-      return 'Пустые файлы не поддерживаются.';
+      return 'Empty files are not supported.';
     }
     if (file.size > this.maxFileSize) {
-      return `Файл больше допустимого размера (${formatLimit(this.maxFileSize)}).`;
+      return `The file is larger than the allowed size (${formatLimit(this.maxFileSize)}).`;
     }
     return null;
   }
@@ -212,7 +213,7 @@ function isResumable(error: unknown): boolean {
 
 function describe(error: unknown): string {
   if (error instanceof MissingETagError) {
-    return 'Хранилище не вернуло ETag. Проверьте CORS бакета (ExposeHeaders: ETag).';
+    return 'Storage did not return an ETag. Check the bucket CORS settings (ExposeHeaders: ETag).';
   }
   const problem = apiProblem(error);
   if (problem?.errors) {
@@ -223,18 +224,12 @@ function describe(error: unknown): string {
   }
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) {
-      return 'Нет соединения с сервером или хранилищем.';
+      return 'Cannot reach the server or storage.';
     }
     if (error.status === 429) {
-      return 'Слишком много запросов. Повторите позже.';
+      return 'Too many requests. Please try again later.';
     }
-    return `Ошибка загрузки (HTTP ${error.status}).`;
+    return `Upload failed (HTTP ${error.status}).`;
   }
-  return 'Не удалось загрузить файл.';
-}
-
-function formatLimit(bytes: number): string {
-  return bytes >= 1024 ** 3
-    ? `${(bytes / 1024 ** 3).toFixed(0)} ГиБ`
-    : `${(bytes / 1024 ** 2).toFixed(0)} МиБ`;
+  return 'Could not upload the file.';
 }

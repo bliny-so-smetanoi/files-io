@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { FileMetadata } from '../../core/api/api.models';
 import { FilesApiService } from '../../core/api/files-api.service';
 import { formatBytes, formatDateTime } from '../../shared/format';
+import { Icon } from '../../shared/icon/icon';
 
 /** Location API behind an injectable seam so tests can observe navigation. */
 export class BrowserNavigator {
@@ -23,35 +24,10 @@ export class BrowserNavigator {
 @Component({
   selector: 'app-download-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   providers: [BrowserNavigator],
-  template: `
-    <section class="page">
-      @if (loading()) {
-        <p class="muted">Загрузка…</p>
-      } @else if (file(); as f) {
-        <div class="card">
-          <h1 class="truncate" [title]="f.fileName">{{ f.fileName }}</h1>
-          <p class="muted">{{ size() }} · доступен до {{ expires() }}</p>
-          <p class="warning">Файл загружен анонимным пользователем и не проверялся антивирусом.</p>
-          <div class="actions">
-            <button type="button" class="button" [disabled]="downloading()" (click)="download()">
-              {{ downloading() ? 'Подготовка…' : 'Скачать' }}
-            </button>
-          </div>
-          @if (error()) {
-            <p class="error" role="alert">{{ error() }}</p>
-          }
-        </div>
-      } @else {
-        <div class="card">
-          <h1>Файл недоступен</h1>
-          <p class="error" role="alert">{{ error() }}</p>
-          <a routerLink="/">Загрузить свой файл</a>
-        </div>
-      }
-    </section>
-  `,
+  templateUrl: './download.page.html',
+  styleUrl: './download.page.scss',
 })
 export class DownloadPage implements OnInit {
   /** Bound from the `/f/:token` route parameter. */
@@ -105,14 +81,14 @@ function describe(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     switch (error.status) {
       case 404:
-        return 'Ссылка неверна или файл удалён.';
+        return 'The link is invalid or the file has been deleted.';
       case 410:
-        return 'Срок хранения файла истёк.';
+        return 'This file has expired.';
       case 429:
-        return 'Слишком много запросов. Повторите позже.';
+        return 'Too many requests. Please try again later.';
       case 0:
-        return 'Нет соединения с сервером.';
+        return 'Cannot reach the server.';
     }
   }
-  return 'Не удалось получить файл. Повторите позже.';
+  return 'Could not get the file. Please try again later.';
 }

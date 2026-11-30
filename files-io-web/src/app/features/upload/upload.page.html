@@ -1,0 +1,59 @@
+<section class="hero">
+  <div class="hero__content">
+    <h1>Welcome to <span class="gradient-text">FilesIO</span></h1>
+    <p class="hero__lead">A simple and secure service for sharing temporary files.</p>
+
+    <div class="hero__action">
+      @let view = store.view();
+      @switch (view.status) {
+        @case ('idle') {
+          <app-file-dropzone [maxSize]="maxSize" (fileSelected)="store.start($event)" />
+        }
+        @case ('completed') {
+          <app-upload-result [result]="view.result!" (another)="store.reset()" />
+        }
+        @default {
+          <app-upload-progress
+            [state]="view"
+            [progress]="store.progress()"
+            [canCancel]="store.canCancel()"
+            [canRetry]="store.canRetry()"
+            (cancel)="store.cancel()"
+            (retry)="store.retry()"
+            (reset)="store.reset()"
+          />
+        }
+      }
+
+      @if (store.isActive()) {
+        <p class="hero__note">
+          Keep this page open until the upload finishes — reloading it restarts the upload.
+        </p>
+      }
+    </div>
+  </div>
+
+  <div class="hero__art">
+    <app-hero-illustration />
+  </div>
+
+  <ul class="features" aria-label="Features">
+    <li class="feature">
+      <app-icon name="bolt" />
+      <span>Fast upload <br class="feature__break" />and download</span>
+    </li>
+    <li class="feature">
+      <app-icon name="shield" />
+      <span>Secure <br class="feature__break" />and reliable</span>
+    </li>
+    <li class="feature">
+      <app-icon name="clock" />
+      <span>Temporary storage <br class="feature__break" />(auto expiration)</span>
+    </li>
+  </ul>
+
+  <p class="hero__disclaimer">
+    Files are available via their link for 24 hours. Uploads are not scanned for malware — open
+    downloaded files with care.
+  </p>
+</section>

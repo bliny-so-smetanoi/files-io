@@ -1,52 +1,24 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { APP_CONFIG } from '../../core/config/app-config';
+import { formatLimit } from '../../shared/format';
+import { Icon } from '../../shared/icon/icon';
 import { FileDropzone } from './components/file-dropzone/file-dropzone';
+import { HeroIllustration } from './components/hero-illustration/hero-illustration';
 import { UploadProgress } from './components/upload-progress/upload-progress';
 import { UploadResult } from './components/upload-result/upload-result';
 import { UploadStore } from './store/upload.store';
 
+/** Home page: hero with the upload call to action and the active upload's progress or result. */
 @Component({
   selector: 'app-upload-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FileDropzone, UploadProgress, UploadResult],
-  template: `
-    <section class="page">
-      <h1>Поделиться файлом</h1>
-      <p class="muted">
-        Файл передаётся напрямую в хранилище и доступен по ссылке 24 часа. Файлы не проверяются
-        антивирусом — открывайте полученные файлы с осторожностью.
-      </p>
-
-      @let view = store.view();
-      @switch (view.status) {
-        @case ('idle') {
-          <app-file-dropzone (fileSelected)="store.start($event)" />
-        }
-        @case ('completed') {
-          <app-upload-result [result]="view.result!" (another)="store.reset()" />
-        }
-        @default {
-          <app-upload-progress
-            [state]="view"
-            [progress]="store.progress()"
-            [canCancel]="store.canCancel()"
-            [canRetry]="store.canRetry()"
-            (cancel)="store.cancel()"
-            (retry)="store.retry()"
-            (reset)="store.reset()"
-          />
-        }
-      }
-
-      @if (store.isActive()) {
-        <p class="muted small">
-          Не закрывайте и не обновляйте страницу до завершения — загрузку придётся начать заново.
-        </p>
-      }
-    </section>
-  `,
+  imports: [FileDropzone, HeroIllustration, Icon, UploadProgress, UploadResult],
+  templateUrl: './upload.page.html',
+  styleUrl: './upload.page.scss',
 })
 export class UploadPage {
   protected readonly store = inject(UploadStore);
+  protected readonly maxSize = formatLimit(inject(APP_CONFIG).maxFileSizeBytes);
 
   /** A reload loses the in-memory upload token, so warn before leaving mid-upload. */
   @HostListener('window:beforeunload', ['$event'])

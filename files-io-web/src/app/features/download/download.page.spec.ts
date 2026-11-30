@@ -36,8 +36,8 @@ describe('DownloadPage', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('h1')?.textContent).toContain('report.pdf');
-    expect(element.textContent).toContain('2.0 КиБ');
-    expect(element.textContent).toContain('антивирусом');
+    expect(element.textContent).toContain('2.0 KiB');
+    expect(element.textContent).toContain('malware');
 
     element.querySelector('button')!.click();
     const download = http.expectOne(`${API}/api/files/share-token/download`);
@@ -54,9 +54,7 @@ describe('DownloadPage', () => {
       .flush({ code: 'file_expired' }, { status: 410, statusText: 'Gone' });
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Срок хранения файла истёк',
-    );
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('This file has expired');
   });
 
   it('explains unknown links', async () => {
@@ -66,7 +64,7 @@ describe('DownloadPage', () => {
       .flush({ code: 'file_not_found' }, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ссылка неверна');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('The link is invalid');
   });
 
   it('encodes the token in the API path', async () => {
